@@ -1,0 +1,6 @@
+{
+  "appId": "com.atom1ks.rybalka",
+  "appName": "Заметки рыбака",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
