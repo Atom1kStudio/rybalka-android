@@ -57,7 +57,7 @@
       <div class="weather-item"><div class="label">Ветер</div><div class="value" id="wWind">—</div></div>
       <div class="weather-item"><div class="label">Влажность</div><div class="value" id="wHum">—</div></div>
       <div class="weather-item"><div class="label">Давление</div><div class="value" id="wPress">—</div></div>
-      <div class="weather-note" id="wNote">Нажми «Получить погоду» — нужно разрешить геолокацию.</div>
+      <div class="weather-note" id="wNote">Нажми «Получить погоду» — координаты определятся по IP.</div>
     </div>
     <div style="text-align:center;margin-top:12px;">
       <button class="btn btn-primary" onclick="loadWeather()">Получить погоду</button>
@@ -78,53 +78,56 @@
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
 
-  function loadWeather() {
-    if (!navigator.geolocation) { document.getElementById('wNote').textContent = 'Геолокация не поддерживается.'; return; }
-    document.getElementById('wNote').textContent = 'Определяю координаты…';
-    navigator.geolocation.getCurrentPosition(async pos => {
-      const { latitude, longitude } = pos.coords;
-      try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
-          `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,surface_pressure` +
-          `&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,precipitation_sum` +
-          `&timezone=auto&forecast_days=7`;
-        const res = await fetch(url);
-        const data = await res.json();
+  async function loadWeather() {
+    document.getElementById('wNote').textContent = 'Определяю местоположение по IP…';
+    try {
+      // 1. Координаты по IP (работает без разрешений)
+      const ipRes = await fetch('https://ipwho.is/');
+      const ipData = await ipRes.json();
+      if (!ipData.success) throw new Error('IP');
 
-        const c = data.current;
-        document.getElementById('wTemp').textContent = Math.round(c.temperature_2m) + '°C';
-        const windMs = (c.wind_speed_10m / 3.6).toFixed(1);
-        document.getElementById('wWind').textContent = `${windMs} м/с (${Math.round(c.wind_speed_10m)} км/ч)`;
-        document.getElementById('wHum').textContent = c.relative_humidity_2m + '%';
-        document.getElementById('wPress').textContent = Math.round(c.surface_pressure) + ' гПа';
-        document.getElementById('wNote').textContent = `Координаты: ${latitude.toFixed(2)}, ${longitude.toFixed(2)} · источник Open-Meteo`;
+      const latitude = ipData.latitude;
+      const longitude = ipData.longitude;
 
-        const daily = data.daily;
-        const weekBox = document.getElementById('weekForecast');
-        const dayNames = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-        weekBox.innerHTML = daily.time.map((iso, i) => {
-          const d = new Date(iso);
-          const dayName = dayNames[d.getDay()];
-          const dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
-          const tMax = Math.round(daily.temperature_2m_max[i]);
-          const tMin = Math.round(daily.temperature_2m_min[i]);
-          const windMaxMs = (daily.wind_speed_10m_max[i] / 3.6).toFixed(1);
-          const precip = daily.precipitation_sum[i];
-          return `
-            <div class="day-card">
-              <div class="day-name">${dayName}, ${dateStr}</div>
-              <div class="day-temps">${tMax}° <span class="night">/ ${tMin}°</span></div>
-              <div class="day-wind">Ветер: ${windMaxMs} м/с</div>
-              <div class="day-precip">Осадки: ${precip} мм</div>
-            </div>
-          `;
-        }).join('');
-      } catch (e) {
-        document.getElementById('wNote').textContent = 'Не удалось загрузить погоду. Попробуй позже.';
-      }
-    }, () => {
-      document.getElementById('wNote').textContent = 'Разреши геолокацию, чтобы увидеть погоду.';
-    });
+      // 2. Погода через Open-Meteo
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+        `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,surface_pressure` +
+        `&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,precipitation_sum` +
+        `&timezone=auto&forecast_days=7`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      const c = data.current;
+      document.getElementById('wTemp').textContent = Math.round(c.temperature_2m) + '°C';
+      const windMs = (c.wind_speed_10m / 3.6).toFixed(1);
+      document.getElementById('wWind').textContent = `${windMs} м/с`;
+      document.getElementById('wHum').textContent = c.relative_humidity_2m + '%';
+      document.getElementById('wPress').textContent = Math.round(c.surface_pressure) + ' гПа';
+      document.getElementById('wNote').textContent = `Координаты: ${latitude.toFixed(2)}, ${longitude.toFixed(2)} · источник Open-Meteo`;
+
+      const daily = data.daily;
+      const weekBox = document.getElementById('weekForecast');
+      const dayNames = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+      weekBox.innerHTML = daily.time.map((iso, i) => {
+        const d = new Date(iso);
+        const dayName = dayNames[d.getDay()];
+        const dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+        const tMax = Math.round(daily.temperature_2m_max[i]);
+        const tMin = Math.round(daily.temperature_2m_min[i]);
+        const windMaxMs = (daily.wind_speed_10m_max[i] / 3.6).toFixed(1);
+        const precip = daily.precipitation_sum[i];
+        return `
+          <div class="day-card">
+            <div class="day-name">${dayName}, ${dateStr}</div>
+            <div class="day-temps">${tMax}° <span class="night">/ ${tMin}°</span></div>
+            <div class="day-wind">Ветер: ${windMaxMs} м/с</div>
+            <div class="day-precip">Осадки: ${precip} мм</div>
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      document.getElementById('wNote').textContent = 'Не удалось загрузить погоду. Попробуй позже.';
+    }
   }
 </script>
 </body>
