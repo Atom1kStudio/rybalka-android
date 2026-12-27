@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Рыбы — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html" class="active">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html">Бот</a>
+      <a href="./widgets.html">Виджеты</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Рыбы по регионам</h2>
+        <p>Нажми на карточку — откроется подробная страница рыбы</p>
+      </div>
+    </div>
+    <div class="filters" id="regionFilters"></div>
+    <div class="fish-grid" id="fishGrid"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const REGIONS = [
+    { id: 'all', name: 'Все регионы' },
+    { id: 'fareast', name: 'Дальний Восток' },
+    { id: 'siberia', name: 'Сибирь' },
+    { id: 'ural', name: 'Урал' },
+    { id: 'center', name: 'Центр' },
+    { id: 'south', name: 'Юг' },
+    { id: 'north', name: 'Север' },
+  ];
+
+  const FISHES = [
+    { slug: 'karas', name: 'Карась', img: 'karas.jpg', regions: ['center','siberia','ural','south'], redBook: false },
+    { slug: 'tregub', name: 'Трегуб', img: 'tregub.jpg', regions: ['fareast'], redBook: false },
+    { slug: 'chebak', name: 'Чебак', img: 'chebak.jpg', regions: ['siberia','ural','fareast'], redBook: false },
+    { slug: 'golyan', name: 'Гольян', img: 'golyan.jpg', regions: ['siberia','fareast','ural'], redBook: false },
+    { slug: 'gorchak', name: 'Горчак', img: 'gorchak.jpg', regions: ['fareast','siberia','center','south'], redBook: false },
+    { slug: 'peskar', name: 'Пескарь', img: 'peskar.jpg', regions: ['center','ural','siberia','fareast'], redBook: false },
+    { slug: 'shchuka', name: 'Щука', img: 'shchuka.jpg', regions: ['center','siberia','ural','north','fareast','south'], redBook: false },
+    { slug: 'som', name: 'Сом', img: 'som.jpg', regions: ['south','center','ural','fareast'], redBook: false },
+    { slug: 'leshch', name: 'Лещ', img: 'leshch.jpg', regions: ['center','siberia','ural','south','north'], redBook: false },
+    { slug: 'krasnoperka', name: 'Краснопёрка', img: 'krasnoperka.jpg', regions: ['center','south','siberia','fareast'], redBook: false },
+    { slug: 'okun', name: 'Окунь', img: 'okun.jpg', regions: ['center','siberia','ural','north','fareast'], redBook: false },
+    { slug: 'rotan', name: 'Ротан', img: 'rotan.jpg', regions: ['fareast','siberia','center'], redBook: false },
+    { slug: 'zmeegolov', name: 'Змееголов', img: 'zmeegolov.jpg', regions: ['fareast'], redBook: false },
+    { slug: 'karp', name: 'Карп', img: 'karp.jpg', regions: ['center','south','ural'], redBook: false },
+    { slug: 'sazan', name: 'Сазан', img: 'sazan.jpg', regions: ['south','fareast','center'], redBook: false },
+    { slug: 'bely-amur', name: 'Белый амур', img: 'bely-amur.jpg', regions: ['fareast','south','center'], redBook: false },
+    { slug: 'tolstolobik', name: 'Толстолобик', img: 'tolstolobik.jpg', regions: ['fareast','south','center'], redBook: false },
+    { slug: 'verkhoglyad', name: 'Верхогляд', img: 'verkhoglyad.jpg', regions: ['fareast'], redBook: false },
+    { slug: 'zheltoshchek', name: 'Желтощёк', img: 'zheltoshchek.jpg', regions: ['fareast'], redBook: true },
+    { slug: 'aukha', name: 'Ауха (китайский окунь)', img: 'aukha.jpg', regions: ['fareast'], redBook: true },
+    { slug: 'sudak', name: 'Судак', img: 'sudak.jpg', regions: ['center','south','ural','fareast'], redBook: false },
+    { slug: 'nalim', name: 'Налим', img: 'nalim.jpg', regions: ['siberia','ural','north','fareast','center'], redBook: false },
+    { slug: 'lenok', name: 'Ленок', img: 'lenok.jpg', regions: ['siberia','fareast'], redBook: false },
+    { slug: 'kharius', name: 'Хариус', img: 'kharius.jpg', regions: ['siberia','ural','north','fareast'], redBook: false },
+    { slug: 'taimen', name: 'Таймень', img: 'taimen.jpg', regions: ['siberia','fareast'], redBook: true },
+    { slug: 'sima', name: 'Сима (вишнёвый лосось)', img: 'sima.jpg', regions: ['fareast'], redBook: false },
+    { slug: 'keta', name: 'Кета', img: 'keta.jpg', regions: ['fareast','north'], redBook: false },
+    { slug: 'gorbusha', name: 'Горбуша', img: 'gorbusha.jpg', regions: ['fareast','north'], redBook: false },
+    { slug: 'kizhuch', name: 'Кижуч', img: 'kizhuch.jpg', regions: ['fareast','north'], redBook: false },
+    { slug: 'mikizha', name: 'Микижа', img: 'mikizha.jpg', regions: ['fareast'], redBook: false },
+    { slug: 'kundzha', name: 'Кунджа', img: 'kundzha.jpg', regions: ['fareast'], redBook: false },
+    { slug: 'goltsy', name: 'Гольцы', img: 'goltsy.jpg', regions: ['siberia','fareast','north'], redBook: false },
+    { slug: 'osetro-sakhalin', name: 'Сахалинский осётр', img: 'osetro-sakhalin.jpg', regions: ['fareast'], redBook: true },
+    { slug: 'som-soldatova', name: 'Сом Солдатова', img: 'som-soldatova.jpg', regions: ['fareast'], redBook: true },
+    { slug: 'chyorny-amur', name: 'Чёрный амур', img: 'chyorny-amur.jpg', regions: ['fareast'], redBook: true },
+    { slug: 'zherekh', name: 'Жерех', img: 'zherekh.jpg', regions: ['center','south','ural','fareast'], redBook: false },
+  ];
+
+  let currentRegion = 'all';
+
+  function renderRegionFilters() {
+    const box = document.getElementById('regionFilters');
+    box.innerHTML = REGIONS.map(r => `
+      <button class="filter-btn ${r.id === 'all' ? 'active' : ''}" data-region="${r.id}">${r.name}</button>
+    `).join('');
+    box.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        box.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentRegion = btn.dataset.region;
+        renderFishes();
+      });
+    });
+  }
+
+  function renderFishes() {
+    const grid = document.getElementById('fishGrid');
+    const list = FISHES.filter(f => currentRegion === 'all' || f.regions.includes(currentRegion));
+    if (list.length === 0) {
+      grid.innerHTML = '<div class="empty-note">В этом регионе пока нет рыб.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(f => `
+      <a class="fish-card ${f.redBook ? 'red-book' : ''}" href="./fish.html?name=${encodeURIComponent(f.name)}" style="text-decoration:none;color:inherit;">
+        <div class="fish-photo">
+          ${f.redBook ? '<span class="red-badge">КРАСНАЯ КНИГА</span>' : ''}
+          <img src="${f.img}" alt="${f.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="emoji-fallback" style="display:none;">🐟</span>
+        </div>
+        <div class="fish-body">
+          <div class="fish-name">${f.name}</div>
+          <div class="fish-region">${f.regions.map(r => REGIONS.find(x => x.id === r)?.name || r).join(' · ')}</div>
+        </div>
+      </a>
+    `).join('');
+  }
+
+  renderRegionFilters();
+  renderFishes();
+</script>
+</body>
+</html>

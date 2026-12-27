@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Виджеты — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./widgets.html" class="active">Виджеты</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Виджеты</h2>
+        <p>Отметь, какие блоки показывать на главной</p>
+      </div>
+    </div>
+    <div id="widgetChooser" style="display:flex;flex-direction:column;gap:10px;"></div>
+    <div style="margin-top:20px;">
+      <a href="./index.html" class="btn btn-primary">Сохранить и на главную</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const WIDGETS = [
+    { id: 'weather', title: 'Погода' },
+    { id: 'fishes', title: 'Рыбы' },
+    { id: 'calendar', title: 'Календарь клёва' },
+    { id: 'techniques', title: 'Техники' },
+    { id: 'map', title: 'Карта мест' },
+    { id: 'catch', title: 'Журнал улова' },
+    { id: 'bot', title: 'Бот-помощник' },
+    { id: 'rules', title: 'Правила' },
+  ];
+
+  const KEY = userKey('rybalka_widgets_v1');
+  function loadWidgets() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+  }
+  function saveWidgets(list) {
+    localStorage.setItem(KEY, JSON.stringify(list));
+  }
+
+  function renderChooser() {
+    const active = loadWidgets();
+    const box = document.getElementById('widgetChooser');
+    box.innerHTML = WIDGETS.map(w => `
+      <label class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer;">
+        <input type="checkbox" data-id="${w.id}" ${active.includes(w.id) ? 'checked' : ''} style="width:20px;height:20px;" />
+        <span style="font-size:16px;">${w.title}</span>
+      </label>
+    `).join('');
+    box.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const list = [];
+        box.querySelectorAll('input[type=checkbox]:checked').forEach(c => list.push(c.dataset.id));
+        saveWidgets(list);
+      });
+    });
+  }
+
+  renderChooser();
+</script>
+</body>
+</html>

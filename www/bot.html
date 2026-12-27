@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Бот-помощник — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .bot-box { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+    .bot-questions { display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto; }
+    .bot-q { text-align: left; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 14px; color: var(--text); font-size: 14px; cursor: pointer; transition: 0.2s; font-family: inherit; }
+    .bot-q:hover, .bot-q.active { background: rgba(106,176,76,0.12); border-color: var(--leaf); color: var(--leaf); }
+    .bot-answer { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; min-height: 200px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .bot-answer h4 { color: var(--leaf); margin-bottom: 8px; font-size: 16px; }
+    .bot-answer .placeholder { color: var(--muted); font-style: italic; }
+    @media (max-width: 820px) { .bot-box { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html" class="active">Бот</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Бот-помощник</h2>
+        <p>Нажми на вопрос — получишь ответ</p>
+      </div>
+    </div>
+    <div class="bot-box">
+      <div class="bot-questions" id="botQuestions"></div>
+      <div class="bot-answer" id="botAnswer">
+        <div class="placeholder">Выбери вопрос слева — и я отвечу.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const BOT_QA = [
+    { q: 'Как ловить карася осенью?', a: '<h4>Карась осенью</h4><p>Ищи глубину 2–4 м, илистое дно, тихие заводи. Поводок тоньше (0.10–0.12), крючок № 12–14. Наживка — мотыль, опарыш, бутерброд. Прикормка минимальная.</p>' },
+    { q: 'Как ловить карася зимой?', a: '<h4>Карась зимой</h4><p>Ищи глубины 3–4 м. Зимняя удочка с мормышкой, леска 0.08–0.10. Наживка — мотыль, мелкий опарыш. Игра плавная, с паузами, у дна.</p>' },
+    { q: 'Где и на что клюёт чебак?', a: '<h4>Чебак</h4><p>Держись течения и стай — Обь, Енисей, Лена, Иртыш, Урал. Наживка: мотыль, опарыш, тесто, перловка. Зимой — мормышка у дна.</p>' },
+    { q: 'Как поймать щуку осенью?', a: '<h4>Щука осенью</h4><p>Ищи глубины 3–6 м, коряжник, бровки. Спиннинг с блёснами или воблерами. Проводка резкая, с паузами. Лучшее время — утро и вечер.</p>' },
+    { q: 'На что клюёт лещ?', a: '<h4>Лещ</h4><p>Ищи яму или бровку, глубину 3–5 м. Фидер, кормушка, поводок 0.12–0.14. Прикормка плотная. Наживка: червь, опарыш, мотыль, кукуруза.</p>' },
+    { q: 'Где ловить ленка?', a: '<h4>Ленок</h4><p>Горные реки Сибири и Дальнего Востока — Бикин, Большая Уссурка, реки Сихотэ-Алиня, Байкал, Лена, Енисей. Лёгкий спиннинг, мелкие блёсны и воблеры.</p>' },
+    { q: 'Как поймать хариуса?', a: '<h4>Хариус</h4><p>Быстрые холодные реки — Урал, Обь, Енисей, Лена, Байкал, реки Камчатки. Нахлыст или ультралайт, мелкие блёсны, мухи.</p>' },
+    { q: 'Таймень — можно ли ловить?', a: '<h4>Таймень</h4><p>Краснокнижный вид! Во многих регионах ловля запрещена или строго ограничена. Если поймал — аккуратно отпусти.</p>' },
+    { q: 'Где идёт кета?', a: '<h4>Кета</h4><p>Проходной лосось. Массово заходит в реки Дальнего Востока — Амур, Уссури, Раздольная, Сахалин, Камчатка. Идёт с июля по октябрь.</p>' },
+    { q: 'Какие рыбы в Приморье?', a: '<h4>Приморье</h4><p>В реках и озёрах (Уссури, Амур, Ханка, Раздольная, Бикин): сазан, карась, белый амур, толстолобик, верхогляд, змееголов, ауха, щука, сом, ленок, хариус, таймень, сима, кета, горбуша, кижуч, микижа, кунджа, гольцы.</p>' },
+    { q: 'Что клюёт в Сибири?', a: '<h4>Сибирь</h4><p>Чебак, гольян, горчак, пескарь, карась, щука, окунь, лещ, краснопёрка, ротан, налим, ленок, хариус, таймень, гольцы.</p>' },
+    { q: 'Какие снасти нужны новичку?', a: '<h4>Снасти новичку</h4><p>Поплавочная удочка (3–5 м), леска 0.14–0.18, крючки № 10–14, грузила, поплавки, червь/опарыш/мотыль, садок, подсак.</p>' },
+    { q: 'Как выбрать место для ловли?', a: '<h4>Выбор места</h4><p>Ищи перепады глубин, бровки, коряжник, границу травы, устья ручьёв. Утром и вечером рыба ближе к берегу, днём — на глубине.</p>' },
+    { q: 'Как влияет погода на клёв?', a: '<h4>Погода и клёв</h4><p>Лучший клёв — стабильное давление, лёгкий ветер, пасмурно. Перед грозой и при резкой смене давления клёв слабеет.</p>' },
+    { q: 'Какие водоёмы самые популярные?', a: '<h4>Популярные водоёмы</h4><p>Дальний Восток: Амур, Уссури, Ханка, Раздольная, Бикин. Сибирь: Обь, Енисей, Лена, Байкал. Центр: Волга, Ока, Москва-река. Юг: Дон, Кубань. Север: Ладога, Онега.</p>' },
+  ];
+
+  const box = document.getElementById('botQuestions');
+  box.innerHTML = BOT_QA.map((item, i) => `<button class="bot-q" data-i="${i}">${item.q}</button>`).join('');
+  box.querySelectorAll('.bot-q').forEach(btn => {
+    btn.addEventListener('click', () => {
+      box.querySelectorAll('.bot-q').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('botAnswer').innerHTML = BOT_QA[btn.dataset.i].a;
+    });
+  });
+</script>
+</body>
+</html>

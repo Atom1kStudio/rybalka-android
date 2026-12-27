@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Погода — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .weather-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    .weather-item { text-align: center; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.03); }
+    .weather-item .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .weather-item .value { font-size: 22px; font-weight: 700; color: var(--text); margin-top: 4px; }
+    .weather-note { color: var(--muted); font-size: 13px; margin-top: 10px; text-align: center; grid-column: 1 / -1; }
+    .week-forecast { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .day-card { background: var(--card); border: 1px solid rgba(106,176,76,0.22); border-radius: 14px; padding: 12px; text-align: center; font-size: 13px; transition: 0.2s; }
+    .day-card:hover { border-color: var(--leaf); transform: translateY(-2px); }
+    .day-name { font-weight: 700; color: var(--leaf); font-size: 13px; margin-bottom: 6px; }
+    .day-temps { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .day-temps .night { color: var(--muted); font-size: 13px; font-weight: 500; }
+    .day-wind { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .day-precip { color: var(--water); font-size: 12px; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html" class="active">Погода</a>
+      <a href="./bot.html">Бот</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Погода</h2>
+        <p>Текущая погода и прогноз на 7 дней по твоим координатам</p>
+      </div>
+    </div>
+    <div class="weather-box">
+      <div class="weather-item"><div class="label">Температура</div><div class="value" id="wTemp">—</div></div>
+      <div class="weather-item"><div class="label">Ветер</div><div class="value" id="wWind">—</div></div>
+      <div class="weather-item"><div class="label">Влажность</div><div class="value" id="wHum">—</div></div>
+      <div class="weather-item"><div class="label">Давление</div><div class="value" id="wPress">—</div></div>
+      <div class="weather-note" id="wNote">Нажми «Получить погоду» — нужно разрешить геолокацию.</div>
+    </div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="btn btn-primary" onclick="loadWeather()">Получить погоду</button>
+    </div>
+    <div class="week-forecast" id="weekForecast"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  function loadWeather() {
+    if (!navigator.geolocation) { document.getElementById('wNote').textContent = 'Геолокация не поддерживается.'; return; }
+    document.getElementById('wNote').textContent = 'Определяю координаты…';
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const { latitude, longitude } = pos.coords;
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+          `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,surface_pressure` +
+          `&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,precipitation_sum` +
+          `&timezone=auto&forecast_days=7`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const c = data.current;
+        document.getElementById('wTemp').textContent = Math.round(c.temperature_2m) + '°C';
+        const windMs = (c.wind_speed_10m / 3.6).toFixed(1);
+        document.getElementById('wWind').textContent = `${windMs} м/с (${Math.round(c.wind_speed_10m)} км/ч)`;
+        document.getElementById('wHum').textContent = c.relative_humidity_2m + '%';
+        document.getElementById('wPress').textContent = Math.round(c.surface_pressure) + ' гПа';
+        document.getElementById('wNote').textContent = `Координаты: ${latitude.toFixed(2)}, ${longitude.toFixed(2)} · источник Open-Meteo`;
+
+        const daily = data.daily;
+        const weekBox = document.getElementById('weekForecast');
+        const dayNames = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+        weekBox.innerHTML = daily.time.map((iso, i) => {
+          const d = new Date(iso);
+          const dayName = dayNames[d.getDay()];
+          const dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+          const tMax = Math.round(daily.temperature_2m_max[i]);
+          const tMin = Math.round(daily.temperature_2m_min[i]);
+          const windMaxMs = (daily.wind_speed_10m_max[i] / 3.6).toFixed(1);
+          const precip = daily.precipitation_sum[i];
+          return `
+            <div class="day-card">
+              <div class="day-name">${dayName}, ${dateStr}</div>
+              <div class="day-temps">${tMax}° <span class="night">/ ${tMin}°</span></div>
+              <div class="day-wind">Ветер: ${windMaxMs} м/с</div>
+              <div class="day-precip">Осадки: ${precip} мм</div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        document.getElementById('wNote').textContent = 'Не удалось загрузить погоду. Попробуй позже.';
+      }
+    }, () => {
+      document.getElementById('wNote').textContent = 'Разреши геолокацию, чтобы увидеть погоду.';
+    });
+  }
+</script>
+</body>
+</html>

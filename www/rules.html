@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Правила — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .rule-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .rule-card h3 { color: var(--leaf); margin-bottom: 10px; font-size: 16px; }
+    .rule-card ul { padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .rule-card.warning { border-color: rgba(224,109,59,0.5); }
+    .rule-card.warning h3 { color: var(--red); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html">Бот</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Правила и запреты</h2>
+        <p>Общие правила, которые важно помнить</p>
+      </div>
+    </div>
+    <div class="rules-grid" id="rulesGrid"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const RULES = [
+    { title: 'Общие правила', items: ['Ловить можно только в разрешённых местах и в сезон.','Соблюдай минимальный размер рыбы — мелкую отпускай.','Суточная норма — обычно 5 кг на человека.','Не оставляй мусор — уноси всё с собой.','Не лови в нерестовых зонах.'] },
+    { title: 'Запрещённые снасти', items: ['Электроудочки, взрывчатка, сети без лицензии.','Колющие орудия, огнестрел — запрещены.','Самоловные крючковые снасти — запрещены.'] },
+    { title: 'Краснокнижные рыбы', items: ['Таймень, сахалинский осётр, сом Солдатова, чёрный амур, желтощёк — не ловить!','Ауха — в Приморье под охраной.','Случайно поймал — аккуратно отпусти.','За добычу краснокнижных — штраф и уголовная ответственность.'], warning: true },
+    { title: 'Нерестовые запреты', items: ['Весной (апрель–июнь) — нерестовый запрет.','Осенью — ограничения на лососёвых.','Точные даты — в местных правилах.','В запрет можно ловить с берега поплавочной удочкой (не везде).'], warning: true },
+  ];
+
+  const grid = document.getElementById('rulesGrid');
+  grid.innerHTML = RULES.map(r => `
+    <div class="rule-card ${r.warning ? 'warning' : ''}">
+      <h3>${r.title}</h3>
+      <ul>${r.items.map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Календарь клёва — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .calendar-wrap { overflow-x: auto; }
+    .bite-table { width: 100%; border-collapse: separate; border-spacing: 4px; min-width: 700px; }
+    .bite-table th { color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 4px; text-align: center; min-width: 44px; }
+    .bite-table th.fish-col { text-align: left; min-width: 160px; }
+    .bite-table td { text-align: center; padding: 8px 4px; font-size: 12px; color: var(--muted); }
+    .bite-table td.fish-name-col { text-align: left; color: var(--text); font-weight: 600; font-size: 14px; padding-left: 8px; }
+    .bite-cell { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+    .bite-cell.active { background: var(--leaf); border-color: var(--leaf); box-shadow: 0 0 10px rgba(106,176,76,0.5); }
+    .bite-cell.peak { background: var(--sun); border-color: var(--sun); box-shadow: 0 0 12px rgba(247,183,51,0.6); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html" class="active">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html">Бот</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Календарь клёва</h2>
+        <p>Зелёная точка — активный клёв, жёлтая — пик активности</p>
+      </div>
+    </div>
+    <div class="calendar-wrap">
+      <table class="bite-table" id="biteTable"></table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const FISHES_BITE = [
+    { name: 'Карась', biteMonths: [5,6,7,8,9,10], redBook: false },
+    { name: 'Трегуб', biteMonths: [5,6,7,8,9,10], redBook: false },
+    { name: 'Чебак', biteMonths: [1,2,3,4,5,6,7,8,9,10,11,12], redBook: false },
+    { name: 'Гольян', biteMonths: [4,5,6,7,8,9,10], redBook: false },
+    { name: 'Горчак', biteMonths: [6,7,8], redBook: false },
+    { name: 'Пескарь', biteMonths: [4,5,6,7,8,9,10], redBook: false },
+    { name: 'Щука', biteMonths: [1,2,3,4,5,9,10,11,12], redBook: false },
+    { name: 'Сом', biteMonths: [6,7,8], redBook: false },
+    { name: 'Лещ', biteMonths: [5,6,7,8,9,10], redBook: false },
+    { name: 'Краснопёрка', biteMonths: [6,7,8,9], redBook: false },
+    { name: 'Окунь', biteMonths: [1,2,3,4,5,6,7,8,9,10,11,12], redBook: false },
+    { name: 'Ротан', biteMonths: [1,2,3,4,5,6,7,8,9,10,11,12], redBook: false },
+    { name: 'Змееголов', biteMonths: [6,7,8,9], redBook: false },
+    { name: 'Карп', biteMonths: [5,6,7,8,9], redBook: false },
+    { name: 'Сазан', biteMonths: [5,6,7,8,9], redBook: false },
+    { name: 'Белый амур', biteMonths: [6,7,8], redBook: false },
+    { name: 'Толстолобик', biteMonths: [6,7,8], redBook: false },
+    { name: 'Верхогляд', biteMonths: [5,6,7,8,9], redBook: false },
+    { name: 'Желтощёк', biteMonths: [6,7,8], redBook: true },
+    { name: 'Ауха (китайский окунь)', biteMonths: [6,7,8,9], redBook: true },
+    { name: 'Судак', biteMonths: [5,6,7,8,9,10,11], redBook: false },
+    { name: 'Налим', biteMonths: [1,2,3,10,11,12], redBook: false },
+    { name: 'Ленок', biteMonths: [5,6,7,8,9,10], redBook: false },
+    { name: 'Хариус', biteMonths: [5,6,7,8,9,10], redBook: false },
+    { name: 'Таймень', biteMonths: [6,7,8,9], redBook: true },
+    { name: 'Сима', biteMonths: [5,6,7,8,9], redBook: false },
+    { name: 'Кета', biteMonths: [7,8,9,10], redBook: false },
+    { name: 'Горбуша', biteMonths: [7,8,9], redBook: false },
+    { name: 'Кижуч', biteMonths: [8,9,10,11], redBook: false },
+    { name: 'Микижа', biteMonths: [6,7,8,9,10], redBook: false },
+    { name: 'Кунджа', biteMonths: [6,7,8,9,10], redBook: false },
+    { name: 'Гольцы', biteMonths: [5,6,7,8,9,10], redBook: false },
+    { name: 'Сахалинский осётр', biteMonths: [6,7,8], redBook: true },
+    { name: 'Сом Солдатова', biteMonths: [6,7,8], redBook: true },
+    { name: 'Чёрный амур', biteMonths: [6,7,8], redBook: true },
+    { name: 'Жерех', biteMonths: [5,6,7,8,9], redBook: false },
+  ];
+
+  const months = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+  const table = document.getElementById('biteTable');
+  let html = '<thead><tr><th class="fish-col">Рыба</th>';
+  months.forEach(m => html += `<th>${m}</th>`);
+  html += '</tr></thead><tbody>';
+
+  FISHES_BITE.forEach(f => {
+    html += `<tr><td class="fish-name-col">${f.name}${f.redBook ? ' <span style="color:var(--red);font-size:11px;">КК</span>' : ''}</td>`;
+    for (let m = 1; m <= 12; m++) {
+      const isActive = f.biteMonths.includes(m);
+      let cls = 'bite-cell';
+      if (isActive) cls += ' active';
+      html += `<td><span class="${cls}"></span></td>`;
+    }
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+</script>
+</body>
+</html>

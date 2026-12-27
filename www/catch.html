@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Журнал улова — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .catch-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-item { text-align: center; padding: 14px; background: rgba(106,176,76,0.08); border: 1px solid rgba(106,176,76,0.3); border-radius: 14px; }
+    .stat-item .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-item .stat-value { font-size: 24px; font-weight: 700; color: var(--leaf); margin-top: 4px; }
+    .catch-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .catch-form input { background: rgba(10, 26, 18, 0.9); border: 1px solid rgba(106,176,76,0.3); color: var(--text); border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 14px; outline: none; }
+    .catch-list { display: flex; flex-direction: column; gap: 8px; }
+    .catch-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: var(--card); border: 1px solid rgba(106,176,76,0.2); border-radius: 12px; font-size: 14px; }
+    .catch-item .catch-main { display: flex; flex-direction: column; gap: 4px; }
+    .catch-item .catch-fish { font-weight: 700; color: var(--leaf); }
+    .catch-item .catch-meta { color: var(--muted); font-size: 12px; }
+    .catch-item button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; }
+    .catch-item button:hover { color: var(--red); }
+    .empty-note { color: var(--muted); font-size: 14px; font-style: italic; padding: 10px 0; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html" class="active">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html">Бот</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Журнал улова</h2>
+        <p>Фиксируй свои уловы — сохраняются в браузере</p>
+      </div>
+    </div>
+    <div class="catch-stats" id="catchStats"></div>
+    <div class="catch-form">
+      <input type="text" id="catchFish" placeholder="Рыба" />
+      <input type="number" id="catchWeight" placeholder="Вес, кг" step="0.1" />
+      <input type="text" id="catchPlace" placeholder="Место" />
+      <input type="date" id="catchDate" />
+      <button class="btn btn-primary" onclick="addCatch()">Добавить улов</button>
+    </div>
+    <div class="catch-list" id="catchList"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const CATCH_KEY = userKey('rybalka_catch_v1');
+  function loadCatch() { try { return JSON.parse(localStorage.getItem(CATCH_KEY) || '[]'); } catch { return []; } }
+  function saveCatch(list) { localStorage.setItem(CATCH_KEY, JSON.stringify(list)); }
+
+  function renderCatchStats() {
+    const list = loadCatch();
+    const totalCount = list.length;
+    const totalWeight = list.reduce((sum, c) => sum + (parseFloat(c.weight) || 0), 0);
+    const box = document.getElementById('catchStats');
+    box.innerHTML = `
+      <div class="stat-item"><div class="stat-label">Всего уловов</div><div class="stat-value">${totalCount}</div></div>
+      <div class="stat-item"><div class="stat-label">Общий вес</div><div class="stat-value">${totalWeight.toFixed(1)} кг</div></div>
+    `;
+  }
+
+  function renderCatch() {
+    const list = loadCatch();
+    const box = document.getElementById('catchList');
+    renderCatchStats();
+    if (list.length === 0) {
+      box.innerHTML = '<div class="empty-note">Журнал пуст. Добавь первый улов!</div>';
+      return;
+    }
+    box.innerHTML = list.map((c, i) => `
+      <div class="catch-item">
+        <div class="catch-main">
+          <div class="catch-fish">${c.fish} ${c.weight ? '· ' + c.weight + ' кг' : ''}</div>
+          <div class="catch-meta">${c.place || '—'} · ${c.date || '—'}</div>
+        </div>
+        <button onclick="removeCatch(${i})" title="Удалить">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function addCatch() {
+    const fish = document.getElementById('catchFish').value.trim();
+    if (!fish) { alert('Укажи рыбу'); return; }
+    const list = loadCatch();
+    list.unshift({
+      fish,
+      weight: document.getElementById('catchWeight').value.trim(),
+      place: document.getElementById('catchPlace').value.trim(),
+      date: document.getElementById('catchDate').value
+    });
+    saveCatch(list);
+    document.getElementById('catchFish').value = '';
+    document.getElementById('catchWeight').value = '';
+    document.getElementById('catchPlace').value = '';
+    renderCatch();
+  }
+
+  function removeCatch(i) {
+    const list = loadCatch();
+    list.splice(i, 1);
+    saveCatch(list);
+    renderCatch();
+  }
+
+  document.getElementById('catchDate').valueAsDate = new Date();
+  renderCatch();
+</script>
+</body>
+</html>

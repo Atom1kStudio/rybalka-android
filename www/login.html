@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Вход — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .auth-box { max-width: 420px; margin: 40px auto; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .auth-box h1 { font-family: 'Marck Script', cursive; font-size: 38px; text-align: center; margin-bottom: 18px; }
+    .auth-box input { width: 100%; background: rgba(10, 26, 18, 0.9); border: 1px solid rgba(106,176,76,0.3); color: var(--text); border-radius: 10px; padding: 12px 14px; font-family: inherit; font-size: 14px; outline: none; margin-bottom: 10px; }
+    .auth-box input:focus { border-color: var(--leaf); }
+    .auth-box button { width: 100%; margin-top: 6px; }
+    .auth-msg { margin-top: 12px; font-size: 13px; text-align: center; min-height: 18px; }
+    .auth-msg.error { color: var(--red); }
+    .auth-msg.ok { color: var(--leaf); }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .auth-tab { flex: 1; padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 14px; font-family: inherit; }
+    .auth-tab.active { color: #0a1a0f; background: var(--leaf); border-color: var(--leaf); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html">Бот</a>
+    </nav>
+  </div>
+</header>
+<main class="container">
+  <div class="auth-box">
+    <h1>Вход</h1>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Войти</button>
+      <button class="auth-tab" id="tabRegister" onclick="switchTab('register')">Регистрация</button>
+    </div>
+    <input type="text" id="authName" placeholder="Имя или ник" autocomplete="username" />
+    <input type="password" id="authPwd" placeholder="Пароль" autocomplete="current-password" />
+    <button class="btn btn-primary" id="authSubmit" onclick="submitAuth()">Войти</button>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</main>
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  let mode = 'login';
+  function switchTab(m) {
+    mode = m;
+    document.getElementById('tabLogin').classList.toggle('active', m === 'login');
+    document.getElementById('tabRegister').classList.toggle('active', m === 'register');
+    document.getElementById('authSubmit').textContent = m === 'login' ? 'Войти' : 'Зарегистрироваться';
+    document.getElementById('authMsg').textContent = '';
+  }
+  function submitAuth() {
+    const name = document.getElementById('authName').value;
+    const pwd = document.getElementById('authPwd').value;
+    const msg = document.getElementById('authMsg');
+    const res = mode === 'login' ? loginUser(name, pwd) : registerUser(name, pwd);
+    if (!res.ok) { msg.className = 'auth-msg error'; msg.textContent = res.error; return; }
+    msg.className = 'auth-msg ok';
+    msg.textContent = 'Готово! Переходим на главную…';
+    setTimeout(() => location.href = './index.html', 700);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Заметки рыбака — главная</title>
+  <meta name="theme-color" content="#1a3d2e" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html">Бот</a>
+      <a href="./widgets.html">Виджеты</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Главная</h2>
+        <p>Быстрый доступ ко всем разделам и твоим виджетам</p>
+      </div>
+    </div>
+
+    <div id="widgetArea" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;"></div>
+
+    <div style="margin-top:20px;text-align:center;">
+      <a href="./widgets.html" class="btn btn-outline">Настроить виджеты</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const WIDGETS = [
+    { id: 'weather', title: 'Погода', text: 'Текущая погода и прогноз на 7 дней.', link: './weather.html' },
+    { id: 'fishes', title: 'Рыбы', text: 'Виды рыб по регионам России.', link: './fishes.html' },
+    { id: 'calendar', title: 'Календарь клёва', text: 'Когда клюёт рыба по месяцам.', link: './calendar.html' },
+    { id: 'techniques', title: 'Техники', text: 'Как ловить в разных условиях.', link: './techniques.html' },
+    { id: 'map', title: 'Карта мест', text: 'Твои уловистые точки на карте.', link: './map.html' },
+    { id: 'catch', title: 'Журнал улова', text: 'Записывай и смотри статистику.', link: './catch.html' },
+    { id: 'bot', title: 'Бот-помощник', text: 'Частые вопросы и ответы.', link: './bot.html' },
+    { id: 'rules', title: 'Правила', text: 'Запреты и нормы ловли.', link: './rules.html' },
+  ];
+
+  const KEY = userKey('rybalka_widgets_v1');
+  function loadWidgets() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+  }
+  function saveWidgets(list) {
+    localStorage.setItem(KEY, JSON.stringify(list));
+  }
+
+  function renderWidgets() {
+    const area = document.getElementById('widgetArea');
+    const active = loadWidgets();
+    if (active.length === 0) {
+      area.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;">Пока нет виджетов. Нажми «Настроить виджеты» и добавь нужные.</div>';
+      return;
+    }
+    area.innerHTML = active.map(id => {
+      const w = WIDGETS.find(x => x.id === id);
+      if (!w) return '';
+      return `
+        <div class="card">
+          <h3 style="font-family:'Marck Script',cursive;font-size:26px;margin-bottom:8px;">${w.title}</h3>
+          <p style="color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:14px;">${w.text}</p>
+          <a href="${w.link}" class="btn btn-outline">Открыть</a>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderWidgets();
+</script>
+</body>
+</html>

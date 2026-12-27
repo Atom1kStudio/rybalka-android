@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Карта мест — Заметки рыбака</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    #map { height: 500px; border-radius: 18px; border: 1px solid var(--border); overflow: hidden; cursor: crosshair; }
+    .leaflet-container { background: #0f2a1e; cursor: crosshair; }
+    .map-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .map-controls input {
+      flex: 1 1 200px;
+      background: rgba(10, 26, 18, 0.9);
+      border: 1px solid rgba(106,176,76,0.3);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .map-hint {
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .map-hint b { color: var(--leaf); }
+    .spots-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .spot-item {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .spot-item button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; }
+    .spot-item button:hover { color: var(--red); }
+    .empty-note { color: var(--muted); font-size: 14px; font-style: italic; padding: 10px 0; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a href="./index.html" class="brand">
+      <div class="brand-badge">🎣</div>
+      <div class="brand-name">Заметки <span>рыбака</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="./index.html">Главная</a>
+      <a href="./fishes.html">Рыбы</a>
+      <a href="./techniques.html">Техники</a>
+      <a href="./calendar.html">Календарь</a>
+      <a href="./map.html" class="active">Карта</a>
+      <a href="./catch.html">Улов</a>
+      <a href="./weather.html">Погода</a>
+      <a href="./bot.html">Бот</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="section-head">
+      <div>
+        <h2>Карта уловистых мест</h2>
+        <p>Кликни по карте — координаты подставятся сами</p>
+      </div>
+    </div>
+
+    <div class="map-hint">
+      <b>Как добавить:</b> кликни по нужному месту на карте (или нажми «Моя геолокация»), введи название и нажми «Добавить точку». Точки сохраняются в браузере.
+    </div>
+
+    <div class="map-controls">
+      <input type="text" id="spotName" placeholder="Название места (например, озеро Круглое)" />
+      <input type="text" id="spotCoords" placeholder="Координаты (кликни по карте)" readonly />
+      <button class="btn btn-primary" onclick="addSpot()">Добавить точку</button>
+      <button class="btn btn-outline" onclick="useMyLocation()">Моя геолокация</button>
+      <button class="btn btn-outline" onclick="clearCoords()">Сбросить координаты</button>
+    </div>
+
+    <div id="map"></div>
+    <div class="spots-list" id="spotsList"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div>© <span id="year"></span> Заметки рыбака</div>
+    <div><a href="./index.html">На главную</a></div>
+  </div>
+</footer>
+
+<script src="./common.js"></script>
+<script src="./auth.js"></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  let map, markersLayer, tempMarker = null;
+  const SPOTS_KEY = userKey('rybalka_spots_v1');
+  function loadSpots() { try { return JSON.parse(localStorage.getItem(SPOTS_KEY) || '[]'); } catch { return []; } }
+  function saveSpots(list) { localStorage.setItem(SPOTS_KEY, JSON.stringify(list)); }
+
+  function initMap() {
+    map = L.map('map').setView([55.75, 37.62], 4);
+
+    // Яндекс.Карты — тайлы через Leaflet
+    L.tileLayer(`https://core-renderer-tiles.maps.yandex.net/tiles?l=map&v=22.02.14&x={x}&y={y}&z={z}&scale=1&lang=ru_RU&apikey=f09e8f24-f1fb-43a5-8321-445210ac790a`, {
+      maxZoom: 18,
+      attribution: '© Яндекс'
+    }).addTo(map);
+
+    markersLayer = L.layerGroup().addTo(map);
+    renderSpots();
+
+    // Клик по карте — подставляет координаты
+    map.on('click', (e) => {
+      const lat = e.latlng.lat.toFixed(5);
+      const lng = e.latlng.lng.toFixed(5);
+      document.getElementById('spotCoords').value = `${lat}, ${lng}`;
+
+      // Временный маркер, чтобы видеть, куда кликнул
+      if (tempMarker) map.removeLayer(tempMarker);
+      tempMarker = L.marker([lat, lng], { opacity: 0.75 }).addTo(map)
+        .bindPopup('Новая точка — введи название и нажми «Добавить точку»')
+        .openPopup();
+
+      // Фокус на поле названия
+      document.getElementById('spotName').focus();
+    });
+  }
+
+  function renderSpots() {
+    if (!markersLayer) return;
+    markersLayer.clearLayers();
+    const spots = loadSpots();
+    const listBox = document.getElementById('spotsList');
+    spots.forEach(s => {
+      L.marker([s.lat, s.lng]).addTo(markersLayer).bindPopup(`<b>${s.name}</b>`);
+    });
+    if (spots.length === 0) {
+      listBox.innerHTML = '<div class="empty-note">Пока нет добавленных мест. Кликни по карте и добавь первое!</div>';
+      return;
+    }
+    listBox.innerHTML = spots.map((s, i) => `
+      <div class="spot-item">
+        <div>
+          <div class="spot-name" style="font-weight:600;color:var(--text);">${s.name}</div>
+          <div class="spot-coords" style="color:var(--muted);font-size:12px;">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</div>
+        </div>
+        <button onclick="removeSpot(${i})" title="Удалить">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function addSpot() {
+    const name = document.getElementById('spotName').value.trim();
+    const coordsRaw = document.getElementById('spotCoords').value.trim();
+    if (!name || !coordsRaw) {
+      alert('Кликни по карте (или введи координаты) и укажи название');
+      return;
+    }
+    const parts = coordsRaw.split(',').map(p => parseFloat(p.trim()));
+    if (parts.length !== 2 || parts.some(isNaN)) {
+      alert('Координаты в формате: 55.75, 37.62');
+      return;
+    }
+    const spots = loadSpots();
+    spots.push({ name, lat: parts[0], lng: parts[1] });
+    saveSpots(spots);
+
+    // Убираем временный маркер
+    if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
+
+    document.getElementById('spotName').value = '';
+    document.getElementById('spotCoords').value = '';
+    renderSpots();
+    map.setView([parts[0], parts[1]], 10);
+  }
+
+  function removeSpot(i) {
+    const spots = loadSpots();
+    spots.splice(i, 1);
+    saveSpots(spots);
+    renderSpots();
+  }
+
+  function useMyLocation() {
+    if (!navigator.geolocation) { alert('Геолокация не поддерживается'); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude.toFixed(5);
+      const lng = pos.coords.longitude.toFixed(5);
+      document.getElementById('spotCoords').value = `${lat}, ${lng}`;
+      map.setView([lat, lng], 13);
+
+      if (tempMarker) map.removeLayer(tempMarker);
+      tempMarker = L.marker([lat, lng], { opacity: 0.75 }).addTo(map)
+        .bindPopup('Твоя геолокация — введи название и нажми «Добавить точку»')
+        .openPopup();
+
+      document.getElementById('spotName').focus();
+    }, () => alert('Не удалось получить геолокацию'));
+  }
+
+  function clearCoords() {
+    document.getElementById('spotCoords').value = '';
+    if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
+  }
+
+  initMap();
+</script>
+</body>
+</html>
