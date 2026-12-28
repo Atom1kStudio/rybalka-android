@@ -8,6 +8,108 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Marck+Script&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css" />
+  <style>
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .filter-btn {
+      background: rgba(255,255,255,0.04); color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 14px; border-radius: 999px;
+      cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: 0.2s; font-family: inherit;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      color: #0a1a0f; background: var(--leaf);
+      border-color: var(--leaf);
+      box-shadow: 0 0 16px rgba(106,176,76,0.35);
+    }
+    .fish-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .fish-card {
+      background: var(--card);
+      border: 1px solid rgba(106,176,76,0.22);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: 0.25s;
+      display: flex; flex-direction: column;
+      position: relative;
+    }
+    .fish-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--leaf);
+      box-shadow: 0 10px 30px rgba(106,176,76,0.16);
+    }
+    .fish-card.red-book { border-color: rgba(224,109,59,0.5); }
+    .fish-photo {
+      height: 140px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, rgba(42,127,143,0.4), rgba(106,176,76,0.2));
+      font-size: 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .fish-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .red-badge {
+      position: absolute;
+      top: 10px; right: 10px;
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(224,109,59,0.95);
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      z-index: 2;
+    }
+    .fish-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .fish-name { font-size: 18px; font-weight: 700; color: var(--text); }
+    .fish-region { font-size: 12px; color: var(--leaf); text-transform: uppercase; letter-spacing: 0.06em; }
+    .fish-brief { font-size: 13px; color: var(--muted); line-height: 1.5; flex: 1; }
+
+    /* Модальное окно */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(5, 12, 8, 0.85);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: min(640px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #10261c;
+      border: 1px solid var(--leaf);
+      border-radius: 20px;
+      padding: 26px;
+      position: relative;
+      box-shadow: 0 0 50px rgba(106,176,76,0.25);
+    }
+    .modal-close {
+      position: absolute; top: 12px; right: 16px;
+      background: none; border: none;
+      color: var(--muted); font-size: 28px; cursor: pointer;
+      z-index: 3;
+    }
+    .modal-close:hover { color: var(--leaf); }
+    .modal-photo {
+      width: 100%; height: 220px;
+      border-radius: 14px; overflow: hidden;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(42,127,143,0.4), rgba(106,176,76,0.2));
+      display: grid; place-items: center;
+      font-size: 80px;
+    }
+    .modal-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .modal h3 { font-family: 'Marck Script', cursive; font-size: 34px; margin-bottom: 6px; }
+    .modal .fish-region { margin-bottom: 14px; }
+    .modal p { color: var(--muted); font-size: 14px; line-height: 1.6; margin-bottom: 10px; }
+    .modal p b { color: var(--text); }
+  </style>
 </head>
 <body>
 <header>
@@ -25,7 +127,6 @@
       <a href="./catch.html">Улов</a>
       <a href="./weather.html">Погода</a>
       <a href="./bot.html">Бот</a>
-      <a href="./widgets.html">Виджеты</a>
     </nav>
   </div>
 </header>
@@ -35,7 +136,7 @@
     <div class="section-head">
       <div>
         <h2>Рыбы по регионам</h2>
-        <p>Нажми на карточку — откроется подробная страница рыбы</p>
+        <p>Нажми на карточку — откроется подробное описание</p>
       </div>
     </div>
     <div class="filters" id="regionFilters"></div>
@@ -49,6 +150,16 @@
     <div><a href="./index.html">На главную</a></div>
   </div>
 </footer>
+
+<div class="modal-backdrop" id="fishModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeFishModal()">×</button>
+    <div class="modal-photo" id="modalFishPhoto"></div>
+    <h3 id="modalFishName"></h3>
+    <div class="fish-region" id="modalFishRegion"></div>
+    <div id="modalFishBody"></div>
+  </div>
+</div>
 
 <script src="./common.js"></script>
 <script src="./auth.js"></script>
@@ -66,42 +177,42 @@
   ];
 
   const FISHES = [
-    { slug: 'karas', name: 'Карась', img: 'karas.jpg', regions: ['center','siberia','ural','south'], redBook: false },
-    { slug: 'tregub', name: 'Трегуб', img: 'tregub.jpg', regions: ['fareast'], redBook: false },
-    { slug: 'chebak', name: 'Чебак', img: 'chebak.jpg', regions: ['siberia','ural','fareast'], redBook: false },
-    { slug: 'golyan', name: 'Гольян', img: 'golyan.jpg', regions: ['siberia','fareast','ural'], redBook: false },
-    { slug: 'gorchak', name: 'Горчак', img: 'gorchak.jpg', regions: ['fareast','siberia','center','south'], redBook: false },
-    { slug: 'peskar', name: 'Пескарь', img: 'peskar.jpg', regions: ['center','ural','siberia','fareast'], redBook: false },
-    { slug: 'shchuka', name: 'Щука', img: 'shchuka.jpg', regions: ['center','siberia','ural','north','fareast','south'], redBook: false },
-    { slug: 'som', name: 'Сом', img: 'som.jpg', regions: ['south','center','ural','fareast'], redBook: false },
-    { slug: 'leshch', name: 'Лещ', img: 'leshch.jpg', regions: ['center','siberia','ural','south','north'], redBook: false },
-    { slug: 'krasnoperka', name: 'Краснопёрка', img: 'krasnoperka.jpg', regions: ['center','south','siberia','fareast'], redBook: false },
-    { slug: 'okun', name: 'Окунь', img: 'okun.jpg', regions: ['center','siberia','ural','north','fareast'], redBook: false },
-    { slug: 'rotan', name: 'Ротан', img: 'rotan.jpg', regions: ['fareast','siberia','center'], redBook: false },
-    { slug: 'zmeegolov', name: 'Змееголов', img: 'zmeegolov.jpg', regions: ['fareast'], redBook: false },
-    { slug: 'karp', name: 'Карп', img: 'karp.jpg', regions: ['center','south','ural'], redBook: false },
-    { slug: 'sazan', name: 'Сазан', img: 'sazan.jpg', regions: ['south','fareast','center'], redBook: false },
-    { slug: 'bely-amur', name: 'Белый амур', img: 'bely-amur.jpg', regions: ['fareast','south','center'], redBook: false },
-    { slug: 'tolstolobik', name: 'Толстолобик', img: 'tolstolobik.jpg', regions: ['fareast','south','center'], redBook: false },
-    { slug: 'verkhoglyad', name: 'Верхогляд', img: 'verkhoglyad.jpg', regions: ['fareast'], redBook: false },
-    { slug: 'zheltoshchek', name: 'Желтощёк', img: 'zheltoshchek.jpg', regions: ['fareast'], redBook: true },
-    { slug: 'aukha', name: 'Ауха (китайский окунь)', img: 'aukha.jpg', regions: ['fareast'], redBook: true },
-    { slug: 'sudak', name: 'Судак', img: 'sudak.jpg', regions: ['center','south','ural','fareast'], redBook: false },
-    { slug: 'nalim', name: 'Налим', img: 'nalim.jpg', regions: ['siberia','ural','north','fareast','center'], redBook: false },
-    { slug: 'lenok', name: 'Ленок', img: 'lenok.jpg', regions: ['siberia','fareast'], redBook: false },
-    { slug: 'kharius', name: 'Хариус', img: 'kharius.jpg', regions: ['siberia','ural','north','fareast'], redBook: false },
-    { slug: 'taimen', name: 'Таймень', img: 'taimen.jpg', regions: ['siberia','fareast'], redBook: true },
-    { slug: 'sima', name: 'Сима (вишнёвый лосось)', img: 'sima.jpg', regions: ['fareast'], redBook: false },
-    { slug: 'keta', name: 'Кета', img: 'keta.jpg', regions: ['fareast','north'], redBook: false },
-    { slug: 'gorbusha', name: 'Горбуша', img: 'gorbusha.jpg', regions: ['fareast','north'], redBook: false },
-    { slug: 'kizhuch', name: 'Кижуч', img: 'kizhuch.jpg', regions: ['fareast','north'], redBook: false },
-    { slug: 'mikizha', name: 'Микижа', img: 'mikizha.jpg', regions: ['fareast'], redBook: false },
-    { slug: 'kundzha', name: 'Кунджа', img: 'kundzha.jpg', regions: ['fareast'], redBook: false },
-    { slug: 'goltsy', name: 'Гольцы', img: 'goltsy.jpg', regions: ['siberia','fareast','north'], redBook: false },
-    { slug: 'osetro-sakhalin', name: 'Сахалинский осётр', img: 'osetro-sakhalin.jpg', regions: ['fareast'], redBook: true },
-    { slug: 'som-soldatova', name: 'Сом Солдатова', img: 'som-soldatova.jpg', regions: ['fareast'], redBook: true },
-    { slug: 'chyorny-amur', name: 'Чёрный амур', img: 'chyorny-amur.jpg', regions: ['fareast'], redBook: true },
-    { slug: 'zherekh', name: 'Жерех', img: 'zherekh.jpg', regions: ['center','south','ural','fareast'], redBook: false },
+    { name: 'Карась', img: 'karas.jpg', regions: ['center','siberia','ural','south'], redBook: false, brief: 'Золотистый и серебряный карась. Неприхотлив, любит илистые водоёмы.', detail: `<p><b>Водоёмы:</b> пруды, озёра, тихие заводи рек, карьеры — по всей России. Популярные: Волга, Ока, Днепр, Обь, Енисей, озёра Карелии, Подмосковья.</p><p><b>Когда:</b> май–октябрь, осенью — глубже, зимой — вяло.</p><p><b>На что:</b> червь, опарыш, кукуруза, перловка, хлеб, тесто, мотыль.</p><p><b>Техника:</b> поплавочная удочка, донка, фидер.</p>` },
+    { name: 'Трегуб', img: 'tregub.jpg', regions: ['fareast'], redBook: false, brief: 'Морская рыба Дальнего Востока. Три спинных плавника, любит каменистое дно.', detail: `<p><b>Водоёмы:</b> Японское море, залив Петра Великого, Владивосток, Находка.</p><p><b>Когда:</b> весна–осень, утро и вечер.</p><p><b>На что:</b> креветка, кальмар, червь, блёсны, силикон.</p><p><b>Техника:</b> морская донка, спиннинг.</p>` },
+    { name: 'Чебак', img: 'chebak.jpg', regions: ['siberia','ural','fareast'], redBook: false, brief: 'Сибирская плотва. Стайная рыба, клюёт почти круглый год.', detail: `<p><b>Водоёмы:</b> Обь, Енисей, Лена, Иртыш, Тобол, Тура, Исеть; озёра и водохранилища.</p><p><b>Когда:</b> круглый год, особенно весна/осень и первый лёд.</p><p><b>На что:</b> мотыль, опарыш, червь, тесто, перловка, мормышка.</p><p><b>Техника:</b> поплавочная, зимняя удочка, фидер.</p>` },
+    { name: 'Гольян', img: 'golyan.jpg', regions: ['siberia','fareast','ural'], redBook: false, brief: 'Мелкая стайная рыбка холодных ручьёв и рек.', detail: `<p><b>Водоёмы:</b> ручьи и быстрые реки Урала, Сибири, Дальнего Востока.</p><p><b>Когда:</b> весна–осень.</p><p><b>На что:</b> мелкий червь, опарыш, мотыль, мелкая мормышка.</p><p><b>Техника:</b> лёгкая поплавочная, микро-спиннинг.</p>` },
+    { name: 'Горчак', img: 'gorchak.jpg', regions: ['fareast','siberia','center','south'], redBook: false, brief: 'Мелкая рыбка семейства карповых. Любит спокойную воду.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, затоны Волги, Дон.</p><p><b>Когда:</b> лето.</p><p><b>На что:</b> мотыль, мелкий червь, тесто.</p><p><b>Техника:</b> лёгкая поплавочная, мелкие крючки.</p>` },
+    { name: 'Пескарь', img: 'peskar.jpg', regions: ['center','ural','siberia','fareast'], redBook: false, brief: 'Донная рыбка чистых рек с песчаным дном.', detail: `<p><b>Водоёмы:</b> Москва-река, Ока, Урал, Обь, Уссури.</p><p><b>Когда:</b> весна–осень.</p><p><b>На что:</b> червь, мотыль, опарыш.</p><p><b>Техника:</b> донная удочка, крючок на дне.</p>` },
+    { name: 'Щука', img: 'shchuka.jpg', regions: ['center','siberia','ural','north','fareast','south'], redBook: false, brief: 'Хищник. Засады у травы и коряг, резкие броски.', detail: `<p><b>Водоёмы:</b> Рыбинское, Куйбышевское, Ладога, Онега, Обь, Енисей, Амур, Уссури.</p><p><b>Когда:</b> круглый год, пик — первый лёд и весна.</p><p><b>На что:</b> живцы, блёсны, воблеры, силикон, джеркбейты.</p><p><b>Техника:</b> спиннинг, жерлицы, троллинг.</p>` },
+    { name: 'Сом', img: 'som.jpg', regions: ['south','center','ural','fareast'], redBook: false, brief: 'Крупный ночной хищник. Любит ямы и коряги.', detail: `<p><b>Водоёмы:</b> Волга, Дон, Кубань, Днепр, Амур, Уссури.</p><p><b>Когда:</b> лето, ночь и раннее утро.</p><p><b>На что:</b> живцы, лягушки, куски рыбы, черви.</p><p><b>Техника:</b> донка, квок, спиннинг.</p>` },
+    { name: 'Лещ', img: 'leshch.jpg', regions: ['center','siberia','ural','south','north'], redBook: false, brief: 'Стайная рыба. Клюёт со дна, любит прикормку.', detail: `<p><b>Водоёмы:</b> Волга, Ока, Рыбинское, Куйбышевское, Обь, Иртыш, Ладога, Онега.</p><p><b>Когда:</b> весна–осень, утро и вечер.</p><p><b>На что:</b> червь, опарыш, мотыль, перловка, кукуруза.</p><p><b>Техника:</b> фидер, донка, поплавочная с прикормкой.</p>` },
+    { name: 'Краснопёрка', img: 'krasnoperka.jpg', regions: ['center','south','siberia','fareast'], redBook: false, brief: 'Яркая рыбка с красными плавниками. Держится у поверхности.', detail: `<p><b>Водоёмы:</b> Волга, Дон, Кубань, Днепр, Амур, Уссури.</p><p><b>Когда:</b> лето, утро и вечер.</p><p><b>На что:</b> червь, опарыш, хлеб, тесто, мухи.</p><p><b>Техника:</b> поплавочная удочка, глубина 1–2 м.</p>` },
+    { name: 'Окунь', img: 'okun.jpg', regions: ['center','siberia','ural','north','fareast'], redBook: false, brief: 'Полосатый хищник. Стайный, активен почти круглый год.', detail: `<p><b>Водоёмы:</b> Ладога, Онега, Рыбинское, Обь, Енисей, Амур, Уссури, Байкал.</p><p><b>Когда:</b> круглый год, пик — осень и первый лёд.</p><p><b>На что:</b> червь, мотыль, мальки, блёсны, силикон, мормышка.</p><p><b>Техника:</b> спиннинг, поплавочная, зимняя удочка.</p>` },
+    { name: 'Ротан', img: 'rotan.jpg', regions: ['fareast','siberia','center'], redBook: false, brief: 'Неприхотливый хищник. Может жить в почти любой воде.', detail: `<p><b>Водоёмы:</b> Дальний Восток, Сибирь, Подмосковье.</p><p><b>Когда:</b> круглый год, даже зимой.</p><p><b>На что:</b> червь, мотыль, мальки, мелкие приманки.</p><p><b>Техника:</b> поплавочная, зимняя удочка.</p>` },
+    { name: 'Змееголов', img: 'zmeegolov.jpg', regions: ['fareast'], redBook: false, brief: 'Хищник с длинным телом. Тёплые водоёмы Дальнего Востока.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, Ханка, Раздольная.</p><p><b>Когда:</b> лето.</p><p><b>На что:</b> живцы, лягушки, крупные приманки, силикон.</p><p><b>Техника:</b> спиннинг, мощная снасть.</p>` },
+    { name: 'Карп', img: 'karp.jpg', regions: ['center','south','ural'], redBook: false, brief: 'Крупная сильная рыба. Любит прикормку и тёплую воду.', detail: `<p><b>Водоёмы:</b> Волга (низовья), Дон, Кубань, Цимлянское, подмосковные пруды.</p><p><b>Когда:</b> май–сентябрь, утро и вечер.</p><p><b>На что:</b> кукуруза, бойлы, червь, тесто, прикормка.</p><p><b>Техника:</b> карпфишинг, донка, фидер.</p>` },
+    { name: 'Сазан', img: 'sazan.jpg', regions: ['south','fareast','center'], redBook: false, brief: 'Дикий родственник карпа. Сильный, осторожный.', detail: `<p><b>Водоёмы:</b> Волга (низовья), Дон, Кубань, Амур, Уссури, Раздольная.</p><p><b>Когда:</b> лето.</p><p><b>На что:</b> кукуруза, червь, ракушка, бойлы.</p><p><b>Техника:</b> донка, фидер, спиннинг.</p>` },
+    { name: 'Белый амур', img: 'bely-amur.jpg', regions: ['fareast','south','center'], redBook: false, brief: 'Травоядная рыба. Питается водной растительностью.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, Ханка, водохранилища юга России.</p><p><b>Когда:</b> лето.</p><p><b>На что:</b> камыш, зелень, огурец, кукуруза, бойлы.</p><p><b>Техника:</b> поплавочная с зеленью, донка.</p>` },
+    { name: 'Толстолобик', img: 'tolstolobik.jpg', regions: ['fareast','south','center'], redBook: false, brief: 'Крупная рыба, питается фитопланктоном.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, Ханка, Кубань, Волга.</p><p><b>Когда:</b> лето.</p><p><b>На что:</b> технопланктон, смеси, зелень.</p><p><b>Техника:</b> донка, поплавочная с технопланктоном.</p>` },
+    { name: 'Верхогляд', img: 'verkhoglyad.jpg', regions: ['fareast'], redBook: false, brief: 'Хищная рыба Амура. Держится у поверхности.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, Ханка, Раздольная.</p><p><b>Когда:</b> весна–осень.</p><p><b>На что:</b> живцы, блёсны, воблеры, силикон.</p><p><b>Техника:</b> спиннинг, поплавочная с живцом.</p>` },
+    { name: 'Желтощёк', img: 'zheltoshchek.jpg', regions: ['fareast'], redBook: true, brief: '«Торпеда» Амура. Краснокнижная.', detail: `<p><b>Водоёмы:</b> Амур, Уссури.</p><p><b>Статус:</b> охраняется. <b>Не ловить!</b></p>` },
+    { name: 'Ауха (китайский окунь)', img: 'aukha.jpg', regions: ['fareast'], redBook: true, brief: 'Хищный окунь Амура. Под охраной.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, Ханка.</p><p><b>Статус:</b> под охраной. <b>Не ловить!</b></p>` },
+    { name: 'Судак', img: 'sudak.jpg', regions: ['center','south','ural','fareast'], redBook: false, brief: 'Хищник крупных рек и водохранилищ.', detail: `<p><b>Водоёмы:</b> Волга, Ока, Дон, Куйбышевское, Цимлянское, Рыбинское, Урал.</p><p><b>Когда:</b> весна–осень, зори.</p><p><b>На что:</b> живцы, блёсны, воблеры, силикон, джиг.</p><p><b>Техника:</b> спиннинг с джигом, троллинг.</p>` },
+    { name: 'Налим', img: 'nalim.jpg', regions: ['siberia','ural','north','fareast','center'], redBook: false, brief: 'Холодноводный хищник. Активен зимой.', detail: `<p><b>Водоёмы:</b> Обь, Енисей, Лена, Иртыш, Печора, Северная Двина, Байкал, Амур.</p><p><b>Когда:</b> осень–зима, первый/последний лёд.</p><p><b>На что:</b> живцы, червь, куски рыбы, блёсны.</p><p><b>Техника:</b> донка, спиннинг, зимняя удочка.</p>` },
+    { name: 'Ленок', img: 'lenok.jpg', regions: ['siberia','fareast'], redBook: false, brief: 'Главный трофей горных рек.', detail: `<p><b>Водоёмы:</b> Бикин, Большая Уссурка, Милоградовка, реки Сихотэ-Алиня, Байкал, Лена, Енисей.</p><p><b>Когда:</b> весна–осень.</p><p><b>На что:</b> мелкие блёсны, воблеры, силикон, червь.</p><p><b>Техника:</b> спиннинг, нахлыст.</p>` },
+    { name: 'Хариус', img: 'kharius.jpg', regions: ['siberia','ural','north','fareast'], redBook: false, brief: 'Красивая рыба чистых холодных рек.', detail: `<p><b>Водоёмы:</b> Урал, Обь, Енисей, Лена, Байкал, Бикин, реки Камчатки.</p><p><b>Когда:</b> весна–осень.</p><p><b>На что:</b> блёсны, воблеры, мухи, червь.</p><p><b>Техника:</b> спиннинг, нахлыст, поплавочная.</p>` },
+    { name: 'Таймень', img: 'taimen.jpg', regions: ['siberia','fareast'], redBook: true, brief: 'Крупный лосось горных рек. Краснокнижный.', detail: `<p><b>Водоёмы:</b> Бикин, Большая Уссурка, реки Сихотэ-Алиня, Байкал, Лена, Енисей.</p><p><b>Статус:</b> краснокнижный. Ловля запрещена/ограничена.</p>` },
+    { name: 'Сима (вишнёвый лосось)', img: 'sima.jpg', regions: ['fareast'], redBook: false, brief: 'Проходной лосось Приморья.', detail: `<p><b>Водоёмы:</b> Раздольная, Уссури, Арсеньевка, реки Сихотэ-Алиня.</p><p><b>Когда:</b> весна–осень.</p><p><b>На что:</b> блёсны, воблеры, силикон, мухи.</p><p><b>Техника:</b> спиннинг, нахлыст.</p>` },
+    { name: 'Кета', img: 'keta.jpg', regions: ['fareast','north'], redBook: false, brief: 'Проходной лосось. Массово заходит в реки.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, Раздольная, Сахалин, Камчатка.</p><p><b>Когда:</b> июль–октябрь.</p><p><b>На что:</b> блёсны, воблеры, силикон, мухи.</p><p><b>Техника:</b> спиннинг, нахлыст.</p>` },
+    { name: 'Горбуша', img: 'gorbusha.jpg', regions: ['fareast','north'], redBook: false, brief: 'Проходной лосось. Массовые подходы летом.', detail: `<p><b>Водоёмы:</b> Сахалин, Камчатка, Приморье, Охотоморье.</p><p><b>Когда:</b> июль–сентябрь.</p><p><b>На что:</b> блёсны, воблеры, силикон, мухи.</p><p><b>Техника:</b> спиннинг, нахлыст.</p>` },
+    { name: 'Кижуч', img: 'kizhuch.jpg', regions: ['fareast','north'], redBook: false, brief: 'Проходной лосось. Заходит позже кеты и горбуши.', detail: `<p><b>Водоёмы:</b> Камчатка, Сахалин, местами Приморье.</p><p><b>Когда:</b> август–ноябрь.</p><p><b>На что:</b> блёсны, воблеры, силикон, мухи.</p><p><b>Техника:</b> спиннинг, нахлыст.</p>` },
+    { name: 'Микижа', img: 'mikizha.jpg', regions: ['fareast'], redBook: false, brief: 'Радужная форель Камчатки и Дальнего Востока.', detail: `<p><b>Водоёмы:</b> Камчатка, Сахалин, Приморье.</p><p><b>Когда:</b> лето–осень.</p><p><b>На что:</b> блёсны, воблеры, силикон, мухи, червь.</p><p><b>Техника:</b> спиннинг, нахлыст, поплавочная.</p>` },
+    { name: 'Кунджа', img: 'kundzha.jpg', regions: ['fareast'], redBook: false, brief: 'Голец. Живёт в пресной и солоноватой воде.', detail: `<p><b>Водоёмы:</b> устья рек Приморья, Сахалина, Камчатки, Японское море.</p><p><b>Когда:</b> лето–осень.</p><p><b>На что:</b> блёсны, воблеры, силикон, мухи, креветка.</p><p><b>Техника:</b> спиннинг, нахлыст.</p>` },
+    { name: 'Гольцы', img: 'goltsy.jpg', regions: ['siberia','fareast','north'], redBook: false, brief: 'Группа лососевых (кунджа, мальма, арктический голец).', detail: `<p><b>Водоёмы:</b> горные реки и озёра Сибири, Камчатки, Сахалина, Приморья, Байкал.</p><p><b>Когда:</b> весна–осень.</p><p><b>На что:</b> блёсны, воблеры, силикон, мухи.</p><p><b>Техника:</b> спиннинг, нахлыст.</p>` },
+    { name: 'Сахалинский осётр', img: 'osetro-sakhalin.jpg', regions: ['fareast'], redBook: true, brief: 'Редкий осётр. Эстуарии южного Приморья.', detail: `<p><b>Водоёмы:</b> эстуарии южного Приморья, Сахалин.</p><p><b>Статус:</b> краснокнижный. <b>Не ловить!</b></p>` },
+    { name: 'Сом Солдатова', img: 'som-soldatova.jpg', regions: ['fareast'], redBook: true, brief: 'Крупный сом Амура. До метра.', detail: `<p><b>Водоёмы:</b> Амур, Уссури.</p><p><b>Статус:</b> краснокнижный. <b>Не ловить!</b></p>` },
+    { name: 'Чёрный амур', img: 'chyorny-amur.jpg', regions: ['fareast'], redBook: true, brief: 'Краснокнижная рыба Амура.', detail: `<p><b>Водоёмы:</b> Амур, Уссури, Ханка.</p><p><b>Статус:</b> краснокнижный. <b>Не ловить!</b></p>` },
+    { name: 'Жерех', img: 'zherekh.jpg', regions: ['center','south','ural','fareast'], redBook: false, brief: 'Хищник крупных рек. Бьёт малька у поверхности.', detail: `<p><b>Водоёмы:</b> Волга, Ока, Дон, Кама, Урал, Амур.</p><p><b>Когда:</b> весна–осень, утро и вечер.</p><p><b>На что:</b> блёсны, воблеры, силикон, живцы.</p><p><b>Техника:</b> спиннинг, троллинг.</p>` },
   ];
 
   let currentRegion = 'all';
@@ -129,7 +240,7 @@
       return;
     }
     grid.innerHTML = list.map(f => `
-      <a class="fish-card ${f.redBook ? 'red-book' : ''}" href="./fish.html?name=${encodeURIComponent(f.name)}" style="text-decoration:none;color:inherit;">
+      <div class="fish-card ${f.redBook ? 'red-book' : ''}" onclick="openFish('${f.name.replace(/'/g, "\\'")}')">
         <div class="fish-photo">
           ${f.redBook ? '<span class="red-badge">КРАСНАЯ КНИГА</span>' : ''}
           <img src="${f.img}" alt="${f.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
@@ -138,10 +249,29 @@
         <div class="fish-body">
           <div class="fish-name">${f.name}</div>
           <div class="fish-region">${f.regions.map(r => REGIONS.find(x => x.id === r)?.name || r).join(' · ')}</div>
+          <div class="fish-brief">${f.brief}</div>
         </div>
-      </a>
+      </div>
     `).join('');
   }
+
+  function openFish(name) {
+    const fish = FISHES.find(f => f.name === name);
+    if (!fish) return;
+    const photoBox = document.getElementById('modalFishPhoto');
+    photoBox.innerHTML = `
+      <img src="${fish.img}" alt="${fish.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+      <span class="emoji-fallback" style="display:none; font-size:80px;">🐟</span>
+    `;
+    document.getElementById('modalFishName').textContent = fish.name;
+    document.getElementById('modalFishRegion').textContent = fish.regions.map(r => REGIONS.find(x => x.id === r)?.name || r).join(' · ');
+    document.getElementById('modalFishBody').innerHTML = fish.detail;
+    document.getElementById('fishModal').classList.add('show');
+  }
+  function closeFishModal() { document.getElementById('fishModal').classList.remove('show'); }
+  document.getElementById('fishModal').addEventListener('click', e => {
+    if (e.target.id === 'fishModal') closeFishModal();
+  });
 
   renderRegionFilters();
   renderFishes();
